@@ -29,15 +29,17 @@ class _SplashScreenState extends State<SplashScreen>
   final TextEditingController nikC = TextEditingController();
   final TextEditingController jalanC = TextEditingController();
   final TextEditingController rtC = TextEditingController();
+  final TextEditingController rwC = TextEditingController();
   final TextEditingController dusunC = TextEditingController();
   final TextEditingController desaC = TextEditingController();
+  final TextEditingController kecamatanC = TextEditingController();
   final TextEditingController kabupatenC = TextEditingController();
   final TextEditingController provinsiC = TextEditingController();
   final TextEditingController kodePosC = TextEditingController();
   final TextEditingController ayahC = TextEditingController();
   final TextEditingController ibuC = TextEditingController();
   final TextEditingController waliC = TextEditingController();
-  final TextEditingController alamatOrtuC = TextEditingController();
+  final TextEditingController alamatWaliC = TextEditingController();
 
   // Dropdown values
   String? selectedJenisKelamin;
@@ -75,15 +77,17 @@ class _SplashScreenState extends State<SplashScreen>
     nikC.dispose();
     jalanC.dispose();
     rtC.dispose();
+    rwC.dispose();
     dusunC.dispose();
     desaC.dispose();
+    kecamatanC.dispose();
     kabupatenC.dispose();
     provinsiC.dispose();
     kodePosC.dispose();
     ayahC.dispose();
     ibuC.dispose();
     waliC.dispose();
-    alamatOrtuC.dispose();
+    alamatWaliC.dispose();
     
     super.dispose();
   }
@@ -137,8 +141,10 @@ class _SplashScreenState extends State<SplashScreen>
         
       case 1: // Address
         if (jalanC.text.isEmpty || 
-            rtC.text.isEmpty ||  // RT is required!
+            rtC.text.isEmpty || 
+            rwC.text.isEmpty || // RT is required!
             desaC.text.isEmpty || 
+            kecamatanC.text.isEmpty||
             kabupatenC.text.isEmpty || 
             provinsiC.text.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -195,20 +201,22 @@ class _SplashScreenState extends State<SplashScreen>
         'nik': nikC.text.trim(),                 // Required!
         
         // Alamat Siswa (jalan, rt, desa, kab, prov required)
-        'alamat_jalan': jalanC.text.trim(),      // Required!
-        'alamat_rt': rtC.text.trim(),            // Required!
-        'alamat_desa': desaC.text.trim(),        // Required!
-        'alamat_kabupaten': kabupatenC.text.trim(), // Required!
-        'alamat_provinsi': provinsiC.text.trim(),   // Required!
+        'jalan': jalanC.text.trim(),      // Required!
+        'rt': rtC.text.trim(),
+        'rw': rwC.text.trim(),            // Required!
+        'desa': desaC.text.trim(),   
+        'kecamatan': kecamatanC.text.trim(),     // Required!
+        'kabupaten': kabupatenC.text.trim(), // Required!
+        'provinsi': provinsiC.text.trim(),   // Required!
         
         // Optional fields
         'no_hp': noHpC.text.trim().isEmpty ? null : noHpC.text.trim(),
-        'alamat_dusun': dusunC.text.trim().isEmpty ? null : dusunC.text.trim(),
-        'alamat_kode_pos': kodePosC.text.trim().isEmpty ? null : kodePosC.text.trim(),
+        'dusun': dusunC.text.trim().isEmpty ? null : dusunC.text.trim(),
+        'kode_pos': kodePosC.text.trim().isEmpty ? null : kodePosC.text.trim(),
         'nama_ayah': ayahC.text.trim().isEmpty ? null : ayahC.text.trim(),
         'nama_ibu': ibuC.text.trim().isEmpty ? null : ibuC.text.trim(),
         'nama_wali': waliC.text.trim().isEmpty ? null : waliC.text.trim(),
-        'alamat_orang_tua': alamatOrtuC.text.trim().isEmpty ? null : alamatOrtuC.text.trim(),
+        'alamat_wali': alamatWaliC.text.trim().isEmpty ? null : alamatWaliC.text.trim(),
       };
 
       // Remove null values to avoid database issues
@@ -496,7 +504,9 @@ class _SplashScreenState extends State<SplashScreen>
             screenWidth > 400 
                 ? Row(
                     children: [
-                      Expanded(child: _buildAnimatedField(rtC, 'RT *', Icons.home_work)),
+                      Expanded(child: _buildAnimatedField(rtC, 'RT*', Icons.home_work)),
+                      const SizedBox(width: 10),
+                      Expanded(child: _buildAnimatedField(rwC, 'RW*', Icons.home_work)),
                       const SizedBox(width: 10),
                       Expanded(child: _buildAnimatedField(dusunC, 'Dusun', Icons.location_city)),
                     ],
@@ -504,10 +514,12 @@ class _SplashScreenState extends State<SplashScreen>
                 : Column(
                     children: [
                       _buildAnimatedField(rtC, 'RT *', Icons.home_work),
+                      _buildAnimatedField(rwC, 'RW *', Icons.home_work),
                       _buildAnimatedField(dusunC, 'Dusun', Icons.location_city),
                     ],
                   ),
             _buildAnimatedField(desaC, 'Desa *', Icons.landscape),
+            _buildAnimatedField(kecamatanC, 'kecamatan*', Icons.domain),
             _buildAnimatedField(kabupatenC, 'Kabupaten *', Icons.domain),
             _buildAnimatedField(provinsiC, 'Provinsi *', Icons.map),
             _buildAnimatedField(kodePosC, 'Kode Pos', Icons.local_post_office, TextInputType.number),
@@ -550,7 +562,7 @@ class _SplashScreenState extends State<SplashScreen>
             _buildAnimatedField(ayahC, 'Nama Ayah', Icons.man),
             _buildAnimatedField(ibuC, 'Nama Ibu', Icons.woman),
             _buildAnimatedField(waliC, 'Nama Wali', Icons.person_outline),
-            _buildAnimatedField(alamatOrtuC, 'Alamat Orang Tua/Wali', Icons.home_filled),
+            _buildAnimatedField(alamatWaliC, 'Alamat Orang Tua/Wali', Icons.home_filled),
           ],
         ),
       ),
@@ -572,14 +584,14 @@ class _SplashScreenState extends State<SplashScreen>
         maxLines: maxLines,
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(icon, color: const Color(0xFF667eea)),
+          prefixIcon: Icon(icon, color: const Color.fromARGB(255, 234, 166, 102)),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Colors.grey, width: 1),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF667eea), width: 2),
+            borderSide: const BorderSide(color: Color.fromARGB(255, 234, 221, 102), width: 2),
           ),
           filled: true,
           fillColor: Colors.grey[50],
@@ -601,13 +613,13 @@ class _SplashScreenState extends State<SplashScreen>
         value: value,
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(icon, color: const Color(0xFF667eea)),
+          prefixIcon: Icon(icon, color: const Color.fromARGB(255, 225, 234, 102)),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF667eea), width: 2),
+            borderSide: const BorderSide(color: Color.fromARGB(255, 183, 234, 102), width: 2),
           ),
           filled: true,
           fillColor: Colors.grey[50],
@@ -635,7 +647,7 @@ class _SplashScreenState extends State<SplashScreen>
         readOnly: true,
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(icon, color: const Color(0xFF667eea)),
+          prefixIcon: Icon(icon, color: const Color.fromARGB(255, 234, 177, 102)),
           suffixIcon: const Icon(Icons.arrow_drop_down),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
