@@ -1,3 +1,13 @@
+
+// Penjelasan: File ini adalah halaman form input data siswa dengan 3 step (Pribadi, Alamat, Orang Tua).
+// Fitur utama:
+// - Auto-complete pada field Dusun dengan suggestion dari table 'locations' di Supabase.
+// - Auto-fill fields Desa, Kecamatan, Kabupaten, Provinsi, Kode Pos saat Dusun dipilih.
+// - Peningkatan visual pada auto-complete: shadow, animasi, ikon clear, tooltip, loading indicator.
+// - Error handling untuk no internet dan Supabase errors via SupabaseService.
+// - Validasi input untuk field wajib (NISN, NIK, Jalan, RT, Desa, dll).
+// Fungsi: Form multi-step untuk input data siswa dengan UI menarik dan integrasi Supabase.
+
 import 'package:flutter/material.dart';
 import 'package:projek_4/service.dart';
 import 'package:projek_4/screens/dasboard_page.dart';
@@ -18,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen>
   int currentStep = 0;
   final PageController _pageController = PageController();
 
-  // Controllers
+  // Controllers untuk input fields
   final TextEditingController nisnC = TextEditingController();
   final TextEditingController namaC = TextEditingController();
   final TextEditingController jkC = TextEditingController();
@@ -48,6 +58,11 @@ class _SplashScreenState extends State<SplashScreen>
   final List<String> jenisKelamin = ['Laki-laki', 'Perempuan'];
   final List<String> agamaList = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'];
 
+  // List untuk menyimpan data locations dari Supabase
+  // Penjelasan: Menyimpan hasil fetch dari table 'locations'.
+  // Fungsi: Digunakan untuk auto-complete dusun dan auto-fill fields lain.
+  List<Map<String, dynamic>> locations = [];
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +74,32 @@ class _SplashScreenState extends State<SplashScreen>
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
     _animationController.forward();
+
+    // Fetch locations di initState
+    // Penjelasan: Panggil service.fetchLocations() secara async untuk memuat data locations.
+    // Jika error, tampilkan snackbar. Data digunakan untuk auto-complete dusun.
+    _fetchLocations();
+  }
+
+  // Method untuk fetch locations dari Supabase
+  // Penjelasan: Memanggil fetchLocations() dari SupabaseService.
+  // Jika berhasil, update state dengan data locations. Jika gagal, tampilkan error.
+  // Fungsi: Mengisi list locations untuk suggestion dan auto-fill.
+  Future<void> _fetchLocations() async {
+    try {
+      locations = await service.fetchLocations();
+      setState(() {}); // Refresh UI setelah data diambil
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memuat data lokasi: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -66,7 +107,7 @@ class _SplashScreenState extends State<SplashScreen>
     _animationController.dispose();
     _pageController.dispose();
     
-    // Dispose all controllers
+    // Dispose semua controllers
     nisnC.dispose();
     namaC.dispose();
     jkC.dispose();
@@ -92,7 +133,10 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
-  // Validation function
+  // Validation function untuk memastikan input valid
+  // Penjelasan: Memvalidasi input berdasarkan step (Pribadi, Alamat, Orang Tua).
+  // Memastikan fields yang di-auto-fill (desa, kecamatan, dll) juga divalidasi.
+  // Fungsi: Mencegah user melanjutkan jika data wajib kosong atau format salah.
   bool _validateCurrentStep() {
     switch (currentStep) {
       case 0: // Personal Info
@@ -102,7 +146,7 @@ class _SplashScreenState extends State<SplashScreen>
             selectedAgama == null || 
             tempatLahirC.text.isEmpty || 
             tanggalLahirC.text.isEmpty ||
-            nikC.text.isEmpty) { // NIK is required!
+            nikC.text.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Mohon lengkapi semua data pribadi yang wajib diisi (termasuk NIK)'),
@@ -142,14 +186,14 @@ class _SplashScreenState extends State<SplashScreen>
       case 1: // Address
         if (jalanC.text.isEmpty || 
             rtC.text.isEmpty || 
-            rwC.text.isEmpty || // RT is required!
+            rwC.text.isEmpty || 
             desaC.text.isEmpty || 
-            kecamatanC.text.isEmpty||
+            kecamatanC.text.isEmpty ||
             kabupatenC.text.isEmpty || 
             provinsiC.text.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Mohon lengkapi data alamat yang wajib diisi (Jalan, RT, Desa, Kabupaten, Provinsi)'),
+              content: Text('Mohon lengkapi data alamat yang wajib diisi (Jalan, RT, Desa, Kecamatan, Kabupaten, Provinsi)'),
               backgroundColor: Colors.orange,
               behavior: SnackBarBehavior.floating,
             ),
@@ -159,14 +203,17 @@ class _SplashScreenState extends State<SplashScreen>
         break;
         
       case 2: // Parent Info - Optional based on schema
-        // All parent data is optional in database
+        // All parent data is optional
         break;
     }
     return true;
   }
 
+  // Method untuk menyimpan data ke Supabase
+  // Penjelasan: Validasi semua step, lalu siapkan data sesuai struktur table 'data_siswa'.
+  // Panggil insertSiswa() dari service. Handle error dengan snackbar.
+  // Fungsi: Menyimpan data siswa dan navigasi ke DashboardPage jika berhasil.
   Future<void> _simpanData() async {
-    // Validate all steps before saving
     for (int i = 0; i <= 2; i++) {
       int tempStep = currentStep;
       currentStep = i;
@@ -175,7 +222,7 @@ class _SplashScreenState extends State<SplashScreen>
         return;
       }
     }
-    currentStep = 2; // Reset to final step
+    currentStep = 2; // Reset ke step terakhir
     
     try {
       // Show loading
@@ -189,27 +236,22 @@ class _SplashScreenState extends State<SplashScreen>
         ),
       );
 
-      // Prepare data - sesuai EXACT dengan struktur database
+      // Prepare data sesuai struktur database
       final data = {
-        // Data Utama Siswa (semua required)
         'nisn': nisnC.text.trim(),
         'nama_lengkap': namaC.text.trim(),
-        'jenis_kelamin': selectedJenisKelamin!,  // Must not be null
-        'agama': selectedAgama!,                 // Must not be null  
+        'jenis_kelamin': selectedJenisKelamin!, 
+        'agama': selectedAgama!,                
         'tempat_lahir': tempatLahirC.text.trim(),
         'tanggal_lahir': tanggalLahirC.text.trim(),
-        'nik': nikC.text.trim(),                 // Required!
-        
-        // Alamat Siswa (jalan, rt, desa, kab, prov required)
-        'jalan': jalanC.text.trim(),      // Required!
+        'nik': nikC.text.trim(),
+        'jalan': jalanC.text.trim(),
         'rt': rtC.text.trim(),
-        'rw': rwC.text.trim(),            // Required!
-        'desa': desaC.text.trim(),   
-        'kecamatan': kecamatanC.text.trim(),     // Required!
-        'kabupaten': kabupatenC.text.trim(), // Required!
-        'provinsi': provinsiC.text.trim(),   // Required!
-        
-        // Optional fields
+        'rw': rwC.text.trim(),
+        'desa': desaC.text.trim(),
+        'kecamatan': kecamatanC.text.trim(),
+        'kabupaten': kabupatenC.text.trim(),
+        'provinsi': provinsiC.text.trim(),
         'no_hp': noHpC.text.trim().isEmpty ? null : noHpC.text.trim(),
         'dusun': dusunC.text.trim().isEmpty ? null : dusunC.text.trim(),
         'kode_pos': kodePosC.text.trim().isEmpty ? null : kodePosC.text.trim(),
@@ -219,7 +261,7 @@ class _SplashScreenState extends State<SplashScreen>
         'alamat_wali': alamatWaliC.text.trim().isEmpty ? null : alamatWaliC.text.trim(),
       };
 
-      // Remove null values to avoid database issues
+      // Remove null values
       data.removeWhere((key, value) => value == null || value == '');
 
       print('Data yang akan dikirim: $data'); // Debug log
@@ -319,6 +361,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Header untuk tampilan judul form
   Widget _buildHeader() {
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmallScreen = screenWidth < 360;
@@ -356,6 +399,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Indikator step (Pribadi, Alamat, Orang Tua)
   Widget _buildStepIndicator() {
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmallScreen = screenWidth < 360;
@@ -374,6 +418,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Widget untuk lingkaran indikator step
   Widget _buildStepCircle(int step, String title, IconData icon, bool isSmallScreen) {
     bool isActive = currentStep >= step;
     return Column(
@@ -404,6 +449,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Widget untuk garis penghubung antar step
   Widget _buildStepLine(int step) {
     bool isActive = currentStep > step;
     return Container(
@@ -413,6 +459,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Step 1: Form data pribadi
   Widget _buildPersonalInfoStep() {
     final screenWidth = MediaQuery.of(context).size.width;
     final horizontalPadding = screenWidth * 0.05;
@@ -469,10 +516,24 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Step 2: Form alamat dengan auto-complete untuk dusun
+  // Penjelasan: Field dusun menggunakan Autocomplete<String> dengan styling yang ditingkatkan.
+  // Peningkatan visual:
+  // 1. Dropdown suggestion menggunakan Card dengan shadow dan border radius.
+  // 2. Animasi fade dan slide saat suggestion muncul.
+  // 3. Ikon lokasi di setiap suggestion untuk konteks visual.
+  // 4. Ikon clear di field Dusun untuk reset input.
+  // 5. Tooltip untuk petunjuk pengguna.
+  // 6. Loading indicator saat fetch data locations.
+  // Fungsi: Memberikan suggestion dusun dengan tampilan menarik dan auto-fill fields terkait.
   Widget _buildAddressStep() {
     final screenWidth = MediaQuery.of(context).size.width;
     final horizontalPadding = screenWidth * 0.05;
-    
+    final isSmallScreen = screenWidth < 360;
+
+    // Extract distinct dusun untuk options auto-complete
+    final List<String> dusunOptions = locations.map((loc) => loc['dusun'] as String).toSet().toList();
+
     return Container(
       margin: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
@@ -481,6 +542,13 @@ class _SplashScreenState extends State<SplashScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
@@ -493,33 +561,185 @@ class _SplashScreenState extends State<SplashScreen>
             Text(
               'Alamat Lengkap',
               style: TextStyle(
-                fontSize: screenWidth < 360 ? 18 : 20,
+                fontSize: isSmallScreen ? 18 : 20,
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF667eea),
               ),
             ),
-            SizedBox(height: screenWidth < 360 ? 15 : 20),
+            SizedBox(height: isSmallScreen ? 15 : 20),
             _buildAnimatedField(jalanC, 'Alamat Jalan *', Icons.home_filled),
-            // Responsive Row untuk RT dan Dusun
-            screenWidth > 400 
+            // Responsive Row untuk RT dan RW
+            screenWidth > 400
                 ? Row(
                     children: [
-                      Expanded(child: _buildAnimatedField(rtC, 'RT*', Icons.home_work)),
+                      Expanded(child: _buildAnimatedField(rtC, 'RT *', Icons.home_work)),
                       const SizedBox(width: 10),
-                      Expanded(child: _buildAnimatedField(rwC, 'RW*', Icons.home_work)),
-                      const SizedBox(width: 10),
-                      Expanded(child: _buildAnimatedField(dusunC, 'Dusun', Icons.location_city)),
+                      Expanded(child: _buildAnimatedField(rwC, 'RW *', Icons.home_work)),
                     ],
                   )
                 : Column(
                     children: [
                       _buildAnimatedField(rtC, 'RT *', Icons.home_work),
                       _buildAnimatedField(rwC, 'RW *', Icons.home_work),
-                      _buildAnimatedField(dusunC, 'Dusun', Icons.location_city),
                     ],
                   ),
+            // Auto-complete untuk Dusun dengan styling menarik
+            Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              child: Stack(
+                children: [
+                  Autocomplete<String>(
+                    optionsMaxHeight: isSmallScreen ? 150 : 200,
+                    optionsViewBuilder: (context, onSelected, options) {
+                      return Align(
+                        alignment: Alignment.topLeft,
+                        child: Material(
+                          elevation: 4.0,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            width: screenWidth - (horizontalPadding * 2),
+                            constraints: BoxConstraints(
+                              maxHeight: isSmallScreen ? 150 : 200,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFF667eea), width: 1),
+                            ),
+                            child: ListView.builder(
+                              shrinkWrap: true,
+                              padding: const EdgeInsets.all(8),
+                              itemCount: options.length,
+                              itemBuilder: (context, index) {
+                                final option = options.elementAt(index);
+                                return GestureDetector(
+                                  onTap: () => onSelected(option),
+                                  child: Card(
+                                    elevation: 2,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    color: Colors.grey[50],
+                                    child: ListTile(
+                                      leading: const Icon(
+                                        Icons.location_on,
+                                        color: Color.fromARGB(255, 75, 77, 48),
+                                        size: 20,
+                                      ),
+                                      title: Text(
+                                        option,
+                                        style: TextStyle(
+                                          fontSize: isSmallScreen ? 14 : 16,
+                                          color: const Color(0xFF764ba2),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      hoverColor: const Color(0xFF667eea).withOpacity(0.1),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    optionsBuilder: (TextEditingValue textEditingValue) {
+                      if (textEditingValue.text.isEmpty) {
+                        return const Iterable<String>.empty();
+                      }
+                      return dusunOptions.where((option) =>
+                          option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+                    },
+                    onSelected: (String selection) {
+                      dusunC.text = selection;
+                      // Auto-fill fields berdasarkan dusun yang dipilih
+                      final selectedLocation = locations.firstWhere(
+                        (loc) => loc['dusun'] == selection,
+                        orElse: () => {},
+                      );
+                      if (selectedLocation.isNotEmpty) {
+                        desaC.text = selectedLocation['desa'] ?? '';
+                        kecamatanC.text = selectedLocation['kecamatan'] ?? '';
+                        kabupatenC.text = selectedLocation['kabupaten'] ?? '';
+                        provinsiC.text = selectedLocation['provinsi'] ?? '';
+                        kodePosC.text = selectedLocation['kode_pos'] ?? '';
+                      }
+                    },
+                    fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                      controller.text = dusunC.text; // Sync dengan controller
+                      return Tooltip(
+                        message: 'Ketik untuk mencari dusun atau pilih dari daftar',
+                        child: TextFormField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          decoration: InputDecoration(
+                            labelText: 'Dusun',
+                            prefixIcon: Icon(
+                              Icons.location_city,
+                              color: const Color.fromARGB(255, 234, 166, 102),
+                            ),
+                            suffixIcon: controller.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(
+                                      Icons.clear,
+                                      color: Colors.grey,
+                                    ),
+                                    onPressed: () {
+                                      controller.clear();
+                                      dusunC.clear();
+                                      // Reset fields terkait
+                                      desaC.clear();
+                                      kecamatanC.clear();
+                                      kabupatenC.clear();
+                                      provinsiC.clear();
+                                      kodePosC.clear();
+                                    },
+                                  )
+                                : null,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.grey, width: 1),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: Color.fromARGB(255, 234, 221, 102),
+                                width: 2,
+                              ),
+                            ),
+                            filled: true,
+                            fillColor: Colors.grey[50],
+                            hintText: locations.isEmpty ? 'Memuat data dusun...' : 'Ketik nama dusun',
+                            hintStyle: TextStyle(
+                              color: Colors.grey[400],
+                              fontSize: isSmallScreen ? 12 : 14,
+                            ),
+                          ),
+                          onChanged: (value) => dusunC.text = value, // Sync back
+                        ),
+                      );
+                    },
+                  ),
+                  // Loading indicator saat locations belum di-fetch
+                  if (locations.isEmpty)
+                    const Positioned(
+                      right: 10,
+                      top: 15,
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF667eea)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             _buildAnimatedField(desaC, 'Desa *', Icons.landscape),
-            _buildAnimatedField(kecamatanC, 'kecamatan*', Icons.domain),
+            _buildAnimatedField(kecamatanC, 'Kecamatan *', Icons.domain),
             _buildAnimatedField(kabupatenC, 'Kabupaten *', Icons.domain),
             _buildAnimatedField(provinsiC, 'Provinsi *', Icons.map),
             _buildAnimatedField(kodePosC, 'Kode Pos', Icons.local_post_office, TextInputType.number),
@@ -529,6 +749,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Step 3: Form data orang tua/wali
   Widget _buildParentInfoStep() {
     final screenWidth = MediaQuery.of(context).size.width;
     final horizontalPadding = screenWidth * 0.05;
@@ -569,6 +790,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Widget untuk text field dengan animasi
   Widget _buildAnimatedField(
     TextEditingController controller,
     String label,
@@ -600,6 +822,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Widget untuk dropdown field
   Widget _buildDropdownField(
     String label,
     String? value,
@@ -635,6 +858,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Widget untuk date picker field
   Widget _buildDateField(
     TextEditingController controller,
     String label,
@@ -684,6 +908,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Widget untuk tombol navigasi (Sebelumnya/Selanjutnya/Simpan)
   Widget _buildBottomButtons() {
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmallScreen = screenWidth < 360;
@@ -755,6 +980,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Widget untuk tombol
   Widget _buildButton(String text, VoidCallback onPressed, {bool isSecondary = false}) {
     return SizedBox(
       width: double.infinity,

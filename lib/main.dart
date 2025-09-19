@@ -9,10 +9,8 @@ void main() async {
   // inisialisasi Supabase
   await Supabase.initialize(
     url: 'https://yfwxpufsjtrhhjgzsqqx.supabase.co',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlmd3hwdWZzanRyaGhqZ3pzcXF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5Nzg5NzgsImV4cCI6MjA3MzU1NDk3OH0.FlZtCoee4iLNSaKBaKlN_kMoiJ7GNhFvzbeBXAtwdms')
-    ;
-
-
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlmd3hwdWZzanRyaGhqZ3pzcXF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5Nzg5NzgsImV4cCI6MjA3MzU1NDk3OH0.FlZtCoee4iLNSaKBaKlN_kMoiJ7GNhFvzbeBXAtwdms');
+    
   runApp(const MyApp());
 }
 
